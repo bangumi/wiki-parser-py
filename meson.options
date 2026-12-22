@@ -1,0 +1,6 @@
+option(
+    'abi3',
+    type: 'boolean',
+    value: false,
+    description: 'Build the ast extension with the Python limited API (abi3)',
+)

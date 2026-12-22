@@ -12,27 +12,33 @@ jobs:
         include:
           - os: macos-15-intel
             cibw_arch: arm64
-            cibw_build: 'cp312-* cp314-*'
+            cibw_build: 'cp310-*'
+            cibw_env: 'BGM_TV_WIKI_ABI3=1'
 
           - os: macos-15-intel
             cibw_arch: arm64
-            cibw_build: 'cp313-* cp314t-*'
+            cibw_build: 'cp314-* cp315-*'
+            cibw_env: 'BGM_TV_WIKI_NATIVE=1'
 
           - os: windows-latest
             cibw_arch: AMD64
-            cibw_build: 'cp312-* cp314-*'
+            cibw_build: 'cp310-*'
+            cibw_env: 'BGM_TV_WIKI_ABI3=1'
 
           - os: windows-latest
             cibw_arch: AMD64
-            cibw_build: 'cp313-* cp314t-*'
+            cibw_build: 'cp314-* cp315-*'
+            cibw_env: 'BGM_TV_WIKI_NATIVE=1'
 
           - os: ubuntu-latest
             cibw_arch: x86_64
-            cibw_build: 'cp312-* cp314-*'
+            cibw_build: 'cp310-*'
+            cibw_env: 'BGM_TV_WIKI_ABI3=1'
 
           - os: ubuntu-latest
             cibw_arch: x86_64
-            cibw_build: 'cp313-* cp314t-*'
+            cibw_build: 'cp314-* cp315-*'
+            cibw_env: 'BGM_TV_WIKI_NATIVE=1'
 
     steps:
       - uses: actions/checkout@v7
@@ -42,6 +48,7 @@ jobs:
           CIBW_BUILD_VERBOSITY: 1
           CIBW_ARCHS: ${{ matrix.cibw_arch }}
           CIBW_BUILD: ${{ matrix.cibw_build }}
+          CIBW_ENVIRONMENT: ${{ matrix.cibw_env }}
 
       - run: ls ./wheelhouse/
 

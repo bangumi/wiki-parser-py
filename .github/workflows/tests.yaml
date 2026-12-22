@@ -37,6 +37,7 @@ jobs:
           - '3.12'
           - '3.13'
           - '3.14'
+          - '3.15'
 
     runs-on: '${{ matrix.os }}'
 
@@ -63,13 +64,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - 'ubuntu-24.04'
-        python-version:
-          - '3.12'
-          - '3.13'
-          - '3.14'
-          - '3.14t'
+        include:
+          - os: 'ubuntu-24.04'
+            python-version: '3.10'
+            wheel_env: 'BGM_TV_WIKI_ABI3=1'
+
+          - os: 'ubuntu-24.04'
+            python-version: '3.14'
+            wheel_env: 'BGM_TV_WIKI_NATIVE=1'
+
+          - os: 'ubuntu-24.04'
+            python-version: '3.15'
+            wheel_env: 'BGM_TV_WIKI_NATIVE=1'
 
     runs-on: '${{ matrix.os }}'
 
@@ -89,9 +95,9 @@ jobs:
 
       - run: uv sync --group=dev
 
-      - run: BGM_TV_WIKI_NATIVE=1 uv pip install .
+      - run: ${{ matrix.wheel_env }} uv pip install --no-editable --reinstall .
 
-      - run: uv run pytest
+      - run: uv run --no-sync pytest
 
   test-pass:
     needs:

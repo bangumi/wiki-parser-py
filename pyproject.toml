@@ -40,10 +40,10 @@ addopts = '-rav -Werror'
 
 [tool.pdm.build]
 custom-hook = 'pdm_build.py'
-source-includes = ['meson.build']
+source-includes = ['meson.build', 'meson.options']
 
 [tool.cibuildwheel]
-build = 'cp312-* cp313-* cp314-* cp314t-*'
+build = 'cp310-* cp314-* cp315-*'
 skip = '*musllinux*'
 
 [tool.cibuildwheel.environment]
