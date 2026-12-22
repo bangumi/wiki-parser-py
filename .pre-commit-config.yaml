@@ -9,7 +9,7 @@ repos:
         always_run: true
 
   - repo: https://github.com/henryiii/validate-pyproject-schema-store
-    rev: '2025.12.30'
+    rev: '2026.12.19'
     hooks:
       - id: validate-pyproject
         args:
