@@ -40,7 +40,7 @@ addopts = '-rav -Werror'
 
 [tool.pdm.build]
 custom-hook = 'pdm_build.py'
-source-includes = ['meson.build', 'meson_options.txt']
+source-includes = ['meson.build', 'meson.options']
 
 [tool.cibuildwheel]
 build = 'cp310-* cp314-* cp315-*'
