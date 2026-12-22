@@ -30,7 +30,7 @@ if get_option('abi3')
         ast_c,
         subdir: 'bgm_tv_wiki',
         dependencies: py.dependency(),
-        limited_api: '3.10',
+        limited_api: '3.11',
     )
 else
     py.extension_module(

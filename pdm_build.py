@@ -27,7 +27,7 @@ def _native_build() -> bool:
 def pdm_build_initialize(context: Context) -> None:
     context.builder.config.build_config["is-purelib"] = not _native_build()
     if context.target == "wheel" and _abi3_build():
-        context.builder.config_settings["--python-tag"] = "cp310"
+        context.builder.config_settings["--python-tag"] = "cp311"
         context.builder.config_settings["--py-limited-api"] = "abi3"
 
 
