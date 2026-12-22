@@ -20,7 +20,7 @@ cython_gen = generator(
 )
 
 ast_c = cython_gen.process(
-    'src/bgm_tv_wiki/ast.py',
+    'src/bgm_tv_wiki/ast.pyx',
     preserve_path_from: meson.current_source_dir(),
 )
 

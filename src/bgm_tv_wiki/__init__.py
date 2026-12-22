@@ -11,10 +11,12 @@ from .ast import (
     EolNode,
     ExpectingNewFieldError,
     ExpectingSignEqualError,
+    Field,
     FieldNode,
     GlobalPrefixError,
     GlobalSuffixError,
     InvalidArrayItemError,
+    Item,
     LeadingNode,
     Node,
     PrefixNode,
@@ -25,6 +27,7 @@ from .ast import (
     TypeNode,
     WikiNode,
     WikiSyntaxError,
+    _ast_to_fields,
     ast_to_text,
     parse_ast,
     unparse,
@@ -66,46 +69,8 @@ __all__ = (
 )
 
 
-@dataclasses.dataclass(slots=True, frozen=True, kw_only=True)
-class Item:
-    key: str = ""
-    value: str = ""
-
-
 ValueType: TypeAlias = str | tuple[Item, ...] | None
 ValueInputType: TypeAlias = str | Sequence[Item] | None
-
-
-@dataclasses.dataclass(slots=True, frozen=True, kw_only=True)
-class Field:
-    key: str
-    value: str | tuple[Item, ...] | None = None
-
-    def __lt__(self, other: Field) -> bool:
-        if self.key != other.key:
-            return self.key < other.key
-
-        # None < str < list[Item]
-        return self.__value_emp_key() < other.__value_emp_key()
-
-    def semantically_equal(self, other: Field) -> bool:
-        if self.key != other.key:
-            return False
-
-        if isinstance(self.value, tuple) or isinstance(other.value, tuple):
-            return self.value == other.value
-
-        if not self.value and not other.value:
-            return True
-
-        return self.value == other.value
-
-    def __value_emp_key(self) -> int:
-        if self.value is None:
-            return 1
-        if isinstance(self.value, str):
-            return 2
-        return 3
 
 
 @dataclasses.dataclass(slots=True, frozen=True, kw_only=True)
@@ -227,20 +192,7 @@ def ast_to_wiki(node: WikiNode) -> Wiki:
     if node.type is None:
         return Wiki()
 
-    fields: list[Field] = []
-    for f in node.fields:
-        if f.value is None:
-            fields.append(Field(key=f.key))
-            continue
-
-        if isinstance(f.value, ScalarValueNode):
-            fields.append(Field(key=f.key, value=f.value.value or None))
-            continue
-
-        items = tuple(Item(key=i.name, value=i.value) for i in f.value.items)
-        fields.append(Field(key=f.key, value=items))
-
-    return Wiki(type=node.type, fields=tuple(fields))
+    return Wiki(type=node.type, fields=_ast_to_fields(node))
 
 
 def render(w: Wiki, eol: str = "\n") -> str:
