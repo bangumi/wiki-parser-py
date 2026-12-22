@@ -27,8 +27,9 @@ dev = [
   "pytest==9.2.0",
   "pytest-github-actions-annotate-failures==0.4.3",
   "coverage==7.18.0",
-  'mypy==2.5.0; python_version >= "3.9"',
+  'pdm-backend==2.5.0',
   'pyyaml>=6,<7',
+  'ty==1.5.0',
   'types-PyYAML',
   "viztracer>=1.1.1",
 ]
@@ -48,14 +49,6 @@ skip = '*musllinux*'
 
 [tool.cibuildwheel.environment]
 BGM_TV_WIKI_NATIVE = '1'
-
-[tool.mypy]
-python_version = "3.11"
-disallow_untyped_defs = true
-ignore_missing_imports = true
-warn_return_any = false
-warn_unused_configs = true
-show_error_codes = true
 
 [tool.black]
 target-version = ['py311']

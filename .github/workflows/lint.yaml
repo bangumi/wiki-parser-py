@@ -9,7 +9,7 @@ on:
       - master
 
 jobs:
-  mypy:
+  ty:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -25,11 +25,25 @@ jobs:
 
       - run: uv sync --no-install-project --group=dev
 
-      - uses: liskin/gh-problem-matcher-wrap@v4
+      - run: ty check . --output-format=github
+
+  pyright:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
         with:
-          action: add
-          linters: mypy
-          run: mypy --show-column-numbers --disallow-untyped-defs .
+          python-version: '3.x'
+          cache: pip
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - run: uv sync --no-install-project --group=dev
+
+      - uses: jakebailey/pyright-action@v3.0.2
+        with:
+          version: '1.1.414'
 
   pre-commit:
     runs-on: ubuntu-latest
