@@ -19,14 +19,14 @@ cython_gen = generator(
     arguments: ['-3', '@INPUT@', '--output-file', '@OUTPUT0@'],
 )
 
-ast_c = cython_gen.process(
-    'src/bgm_tv_wiki/ast.py',
+native_c = cython_gen.process(
+    'src/bgm_tv_wiki/_native.pyx',
     preserve_path_from: meson.current_source_dir(),
 )
 
 py.extension_module(
-    'ast',
-    ast_c,
+    '_native',
+    native_c,
     subdir: 'bgm_tv_wiki',
     dependencies: py.dependency(),
 )

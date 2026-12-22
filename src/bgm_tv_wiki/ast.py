@@ -2,10 +2,6 @@
 from __future__ import annotations
 
 import dataclasses
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    import cython  # pyright: ignore[reportMissingImports]
 
 prefix = "{{Infobox"
 suffix = "}}"
@@ -17,13 +13,13 @@ class Span:
     end: int
 
 
-@dataclasses.dataclass(frozen=True, kw_only=True)
+@dataclasses.dataclass(slots=True, frozen=True, kw_only=True)
 class Item:
     key: str = ""
     value: str = ""
 
 
-@dataclasses.dataclass(frozen=True, kw_only=True)
+@dataclasses.dataclass(slots=True, frozen=True, kw_only=True)
 class Field:
     key: str
     value: str | tuple[Item, ...] | None = None
@@ -286,8 +282,8 @@ def _ast_to_fields(node: WikiNode) -> tuple[Field, ...]:
 
 
 def parse_ast(s: str) -> WikiNode:
-    start: cython.Py_ssize_t = 0
-    line_offset: cython.Py_ssize_t = 1
+    start: int = 0
+    line_offset: int = 1
     c: str
     while start < len(s):
         c = s[start]
@@ -308,16 +304,16 @@ def parse_ast(s: str) -> WikiNode:
     if not s.startswith(prefix, start):
         raise GlobalPrefixError
 
-    stripped_end: cython.Py_ssize_t = len(s.rstrip())
+    stripped_end: int = len(s.rstrip())
     if stripped_end < 2 or not s.startswith(suffix, stripped_end - 2):
         raise GlobalSuffixError
 
     lines = _split_lines(s, start, stripped_end)
 
-    n: cython.Py_ssize_t = len(lines)
+    n: int = len(lines)
     first_text: str
-    first_start: cython.Py_ssize_t
-    first_end: cython.Py_ssize_t
+    first_start: int
+    first_end: int
     first_eol: str | None
     first_text, first_start, first_end, first_eol = lines[0]
 
@@ -345,22 +341,22 @@ def parse_ast(s: str) -> WikiNode:
                 EolNode(Span(first_end, first_end + len(first_eol)), first_eol)
             )
 
-        in_array: cython.bint = False
+        in_array: bool = False
         array_key: str = ""
         array_key_span = Span(0, 0)
-        array_value_start: cython.Py_ssize_t = 0
-        array_field_start: cython.Py_ssize_t = 0
+        array_value_start: int = 0
+        array_field_start: int = 0
         array_items: list[ArrayItemNode] = []
         array_children: list[Node] = []
 
-        idx: cython.Py_ssize_t
+        idx: int
         line_text: str
-        line_start: cython.Py_ssize_t
-        line_end: cython.Py_ssize_t
+        line_start: int
+        line_end: int
         line_eol: str | None
-        lino: cython.Py_ssize_t
+        lino: int
         lstripped: str
-        lstrip_len: cython.Py_ssize_t
+        lstrip_len: int
         stripped_line: str
         for idx in range(1, n - 1):
             line_text, line_start, line_end, line_eol = lines[idx]
@@ -381,15 +377,15 @@ def parse_ast(s: str) -> WikiNode:
                 if in_array:
                     raise ArrayNoCloseError(lino, stripped_line)
 
-                eq: cython.Py_ssize_t = line_text.find("=", lstrip_len + 1)
+                eq: int = line_text.find("=", lstrip_len + 1)
                 if eq == -1:
                     raise ExpectingSignEqualError(lino, stripped_line)
 
                 key_raw: str = line_text[lstrip_len + 1 : eq]
                 key_lstripped: str = key_raw.lstrip()
                 key: str = key_lstripped.rstrip()
-                key_base: cython.Py_ssize_t = line_start + lstrip_len + 1
-                key_start: cython.Py_ssize_t
+                key_base: int = line_start + lstrip_len + 1
+                key_start: int
                 key_start = (
                     key_base
                     if not key
@@ -400,8 +396,8 @@ def parse_ast(s: str) -> WikiNode:
                 value_raw: str = line_text[eq + 1 : line_end]
                 value_lstripped: str = value_raw.lstrip()
                 value: str = value_lstripped.rstrip()
-                value_base: cython.Py_ssize_t = line_start + eq + 1
-                value_start: cython.Py_ssize_t
+                value_base: int = line_start + eq + 1
+                value_start: int
                 value_start = (
                     value_base
                     if not value
@@ -444,7 +440,7 @@ def parse_ast(s: str) -> WikiNode:
 
             if stripped_line == "}":
                 in_array = False
-                rbrace_start: cython.Py_ssize_t = line_start + lstrip_len
+                rbrace_start: int = line_start + lstrip_len
                 value_node = ArrayValueNode(
                     Span(array_value_start, rbrace_start + 1),
                     s[array_value_start : rbrace_start + 1],
@@ -501,7 +497,7 @@ def parse_ast(s: str) -> WikiNode:
             SuffixNode(Span(suffix_line_start, suffix_line_end), suffix_line_text)
         )
 
-    after: cython.Py_ssize_t = stripped_end
+    after: int = stripped_end
     if s.startswith("\r\n", after):
         children.append(EolNode(Span(after, after + 2), "\r\n"))
         after += 2
@@ -519,18 +515,18 @@ def parse_ast(s: str) -> WikiNode:
 
 
 def _split_lines(
-    s: str, start: cython.Py_ssize_t, end: cython.Py_ssize_t
+    s: str, start: int, end: int
 ) -> list[tuple[str, int, int, str | None]]:
     lines: list[tuple[str, int, int, str | None]] = []
     if start >= end:
         return lines
     parts: list[str] = s[start:end].split("\n")
-    nparts: cython.Py_ssize_t = len(parts)
-    i: cython.Py_ssize_t
+    nparts: int = len(parts)
+    i: int
     part: str
-    plen: cython.Py_ssize_t
-    pos: cython.Py_ssize_t = start
-    last: cython.Py_ssize_t = nparts - 1
+    plen: int
+    pos: int = start
+    last: int = nparts - 1
     for i in range(nparts):
         part = parts[i]
         plen = len(part)
