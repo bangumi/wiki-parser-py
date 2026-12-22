@@ -2,6 +2,10 @@
 from __future__ import annotations
 
 import dataclasses
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import cython  # pyright: ignore[reportMissingImports]
 
 prefix = "{{Infobox"
 suffix = "}}"
@@ -11,6 +15,44 @@ suffix = "}}"
 class Span:
     start: int
     end: int
+
+
+@dataclasses.dataclass(frozen=True, kw_only=True)
+class Item:
+    key: str = ""
+    value: str = ""
+
+
+@dataclasses.dataclass(frozen=True, kw_only=True)
+class Field:
+    key: str
+    value: str | tuple[Item, ...] | None = None
+
+    def __lt__(self, other: Field) -> bool:
+        if self.key != other.key:
+            return self.key < other.key
+
+        # None < str < list[Item]
+        return self.__value_emp_key() < other.__value_emp_key()
+
+    def semantically_equal(self, other: Field) -> bool:
+        if self.key != other.key:
+            return False
+
+        if isinstance(self.value, tuple) or isinstance(other.value, tuple):
+            return self.value == other.value
+
+        if not self.value and not other.value:
+            return True
+
+        return self.value == other.value
+
+    def __value_emp_key(self) -> int:
+        if self.value is None:
+            return 1
+        if isinstance(self.value, str):
+            return 2
+        return 3
 
 
 @dataclasses.dataclass(frozen=True)
@@ -221,9 +263,32 @@ def _render_item(item: ArrayItemNode) -> str:
     return f"[{item.value}]"
 
 
+def _ast_to_fields(node: WikiNode) -> tuple[Field, ...]:
+    fields: list[Field] = []
+    f: FieldNode
+    scalar: ScalarValueNode
+    array: ArrayValueNode
+    item: ArrayItemNode
+    items: list[Item]
+    for f in node.fields:
+        if f.value is None:
+            fields.append(Field(key=f.key))
+        elif isinstance(f.value, ScalarValueNode):
+            scalar = f.value
+            fields.append(Field(key=f.key, value=scalar.value or None))
+        else:
+            array = f.value
+            items = []
+            for item in array.items:
+                items.append(Item(key=item.name, value=item.value))
+            fields.append(Field(key=f.key, value=tuple(items)))
+    return tuple(fields)
+
+
 def parse_ast(s: str) -> WikiNode:
-    start = 0
-    line_offset = 1
+    start: cython.Py_ssize_t = 0
+    line_offset: cython.Py_ssize_t = 1
+    c: str
     while start < len(s):
         c = s[start]
         if c == "\n":
@@ -243,13 +308,17 @@ def parse_ast(s: str) -> WikiNode:
     if not s.startswith(prefix, start):
         raise GlobalPrefixError
 
-    stripped_end = len(s.rstrip())
+    stripped_end: cython.Py_ssize_t = len(s.rstrip())
     if stripped_end < 2 or not s.startswith(suffix, stripped_end - 2):
         raise GlobalSuffixError
 
     lines = _split_lines(s, start, stripped_end)
 
-    n = len(lines)
+    n: cython.Py_ssize_t = len(lines)
+    first_text: str
+    first_start: cython.Py_ssize_t
+    first_end: cython.Py_ssize_t
+    first_eol: str | None
     first_text, first_start, first_end, first_eol = lines[0]
 
     prefix_node = PrefixNode(Span(first_start, first_start + len(prefix)), prefix)
@@ -276,14 +345,23 @@ def parse_ast(s: str) -> WikiNode:
                 EolNode(Span(first_end, first_end + len(first_eol)), first_eol)
             )
 
-        in_array = False
-        array_key = ""
+        in_array: cython.bint = False
+        array_key: str = ""
         array_key_span = Span(0, 0)
-        array_value_start = 0
-        array_field_start = 0
+        array_value_start: cython.Py_ssize_t = 0
+        array_field_start: cython.Py_ssize_t = 0
         array_items: list[ArrayItemNode] = []
         array_children: list[Node] = []
 
+        idx: cython.Py_ssize_t
+        line_text: str
+        line_start: cython.Py_ssize_t
+        line_end: cython.Py_ssize_t
+        line_eol: str | None
+        lino: cython.Py_ssize_t
+        lstripped: str
+        lstrip_len: cython.Py_ssize_t
+        stripped_line: str
         for idx in range(1, n - 1):
             line_text, line_start, line_end, line_eol = lines[idx]
             lino = line_offset + idx
@@ -303,14 +381,15 @@ def parse_ast(s: str) -> WikiNode:
                 if in_array:
                     raise ArrayNoCloseError(lino, stripped_line)
 
-                eq = line_text.find("=", lstrip_len + 1)
+                eq: cython.Py_ssize_t = line_text.find("=", lstrip_len + 1)
                 if eq == -1:
                     raise ExpectingSignEqualError(lino, stripped_line)
 
-                key_raw = line_text[lstrip_len + 1 : eq]
-                key_lstripped = key_raw.lstrip()
-                key = key_lstripped.rstrip()
-                key_base = line_start + lstrip_len + 1
+                key_raw: str = line_text[lstrip_len + 1 : eq]
+                key_lstripped: str = key_raw.lstrip()
+                key: str = key_lstripped.rstrip()
+                key_base: cython.Py_ssize_t = line_start + lstrip_len + 1
+                key_start: cython.Py_ssize_t
                 key_start = (
                     key_base
                     if not key
@@ -318,10 +397,11 @@ def parse_ast(s: str) -> WikiNode:
                 )
                 key_span = Span(key_start, key_start + len(key))
 
-                value_raw = line_text[eq + 1 : line_end]
-                value_lstripped = value_raw.lstrip()
-                value = value_lstripped.rstrip()
-                value_base = line_start + eq + 1
+                value_raw: str = line_text[eq + 1 : line_end]
+                value_lstripped: str = value_raw.lstrip()
+                value: str = value_lstripped.rstrip()
+                value_base: cython.Py_ssize_t = line_start + eq + 1
+                value_start: cython.Py_ssize_t
                 value_start = (
                     value_base
                     if not value
@@ -364,7 +444,7 @@ def parse_ast(s: str) -> WikiNode:
 
             if stripped_line == "}":
                 in_array = False
-                rbrace_start = line_start + lstrip_len
+                rbrace_start: cython.Py_ssize_t = line_start + lstrip_len
                 value_node = ArrayValueNode(
                     Span(array_value_start, rbrace_start + 1),
                     s[array_value_start : rbrace_start + 1],
@@ -389,7 +469,12 @@ def parse_ast(s: str) -> WikiNode:
             if stripped_line[0] != "[" or stripped_line[-1] != "]":
                 raise InvalidArrayItemError(lino, stripped_line)
 
-            inner = stripped_line[1:-1]
+            inner: str = stripped_line[1:-1]
+            name_raw: str
+            sep: str
+            item_value_raw: str
+            name: str
+            item_value: str
             name_raw, sep, item_value_raw = inner.partition("|")
             if sep:
                 name = name_raw.strip()
@@ -416,7 +501,7 @@ def parse_ast(s: str) -> WikiNode:
             SuffixNode(Span(suffix_line_start, suffix_line_end), suffix_line_text)
         )
 
-    after = stripped_end
+    after: cython.Py_ssize_t = stripped_end
     if s.startswith("\r\n", after):
         children.append(EolNode(Span(after, after + 2), "\r\n"))
         after += 2
@@ -434,18 +519,27 @@ def parse_ast(s: str) -> WikiNode:
 
 
 def _split_lines(
-    s: str, start: int, end: int
+    s: str, start: cython.Py_ssize_t, end: cython.Py_ssize_t
 ) -> list[tuple[str, int, int, str | None]]:
     lines: list[tuple[str, int, int, str | None]] = []
-    pos = start
-    while pos < end:
-        nl = s.find("\n", pos, end)
-        if nl == -1:
-            lines.append((s[pos:end], pos, end, None))
-            break
-        if nl > pos and s[nl - 1] == "\r":
-            lines.append((s[pos : nl - 1], pos, nl - 1, "\r\n"))
+    if start >= end:
+        return lines
+    parts: list[str] = s[start:end].split("\n")
+    nparts: cython.Py_ssize_t = len(parts)
+    i: cython.Py_ssize_t
+    part: str
+    plen: cython.Py_ssize_t
+    pos: cython.Py_ssize_t = start
+    last: cython.Py_ssize_t = nparts - 1
+    for i in range(nparts):
+        part = parts[i]
+        plen = len(part)
+        if i == last:
+            lines.append((part, pos, end, None))
+        elif plen > 0 and part[plen - 1] == "\r":
+            lines.append((part[: plen - 1], pos, pos + plen - 1, "\r\n"))
+            pos += plen + 1
         else:
-            lines.append((s[pos:nl], pos, nl, "\n"))
-        pos = nl + 1
+            lines.append((part, pos, pos + plen, "\n"))
+            pos += plen + 1
     return lines

@@ -9,6 +9,16 @@ cdef class Span:
     cdef readonly Py_ssize_t end
 
 
+cdef class Item:
+    cdef readonly str key
+    cdef readonly str value
+
+
+cdef class Field:
+    cdef readonly str key
+    cdef readonly object value
+
+
 cdef class Node:
     cdef readonly Span span
     cdef readonly str text
