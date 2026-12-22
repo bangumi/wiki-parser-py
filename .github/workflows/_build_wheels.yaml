@@ -12,7 +12,7 @@ jobs:
         include:
           - os: macos-15-intel
             cibw_arch: arm64
-            cibw_build: 'cp310-*'
+            cibw_build: 'cp311-*'
             cibw_env: 'BGM_TV_WIKI_ABI3=1'
 
           - os: macos-15-intel
@@ -22,7 +22,7 @@ jobs:
 
           - os: windows-latest
             cibw_arch: AMD64
-            cibw_build: 'cp310-*'
+            cibw_build: 'cp311-*'
             cibw_env: 'BGM_TV_WIKI_ABI3=1'
 
           - os: windows-latest
@@ -32,7 +32,7 @@ jobs:
 
           - os: ubuntu-latest
             cibw_arch: x86_64
-            cibw_build: 'cp310-*'
+            cibw_build: 'cp311-*'
             cibw_env: 'BGM_TV_WIKI_ABI3=1'
 
           - os: ubuntu-latest
