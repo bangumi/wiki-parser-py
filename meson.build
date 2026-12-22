@@ -24,9 +24,19 @@ ast_c = cython_gen.process(
     preserve_path_from: meson.current_source_dir(),
 )
 
-py.extension_module(
-    'ast',
-    ast_c,
-    subdir: 'bgm_tv_wiki',
-    dependencies: py.dependency(),
-)
+if get_option('abi3')
+    py.extension_module(
+        'ast',
+        ast_c,
+        subdir: 'bgm_tv_wiki',
+        dependencies: py.dependency(),
+        limited_api: '3.10',
+    )
+else
+    py.extension_module(
+        'ast',
+        ast_c,
+        subdir: 'bgm_tv_wiki',
+        dependencies: py.dependency(),
+    )
+endif

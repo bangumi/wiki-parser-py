@@ -12,27 +12,15 @@ jobs:
         include:
           - os: macos-15-intel
             cibw_arch: arm64
-            cibw_build: 'cp312-* cp314-*'
-
-          - os: macos-15-intel
-            cibw_arch: arm64
-            cibw_build: 'cp313-* cp314t-*'
+            cibw_build: 'cp310-* cp314-* cp315-*'
 
           - os: windows-latest
             cibw_arch: AMD64
-            cibw_build: 'cp312-* cp314-*'
-
-          - os: windows-latest
-            cibw_arch: AMD64
-            cibw_build: 'cp313-* cp314t-*'
+            cibw_build: 'cp310-* cp314-* cp315-*'
 
           - os: ubuntu-latest
             cibw_arch: x86_64
-            cibw_build: 'cp312-* cp314-*'
-
-          - os: ubuntu-latest
-            cibw_arch: x86_64
-            cibw_build: 'cp313-* cp314t-*'
+            cibw_build: 'cp310-* cp314-* cp315-*'
 
     steps:
       - uses: actions/checkout@v7
