@@ -10,19 +10,18 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-import sys
 import sysconfig
 
 from pdm.backend.hooks.base import Context
 from pdm.backend.structures import FileMap
 
 
-def _native_build() -> bool:
-    return os.environ.get("BGM_TV_WIKI_NATIVE") == "1"
-
-
 def _abi3_build() -> bool:
-    return _native_build() and sys.version_info[:2] == (3, 10)
+    return os.environ.get("BGM_TV_WIKI_ABI3") == "1"
+
+
+def _native_build() -> bool:
+    return os.environ.get("BGM_TV_WIKI_NATIVE") == "1" or _abi3_build()
 
 
 def pdm_build_initialize(context: Context) -> None:
